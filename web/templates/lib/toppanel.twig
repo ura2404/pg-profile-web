@@ -1,0 +1,19 @@
+{##
+ # @param label   - 
+ # @param info    - информационный текст после Label
+ # @param buttons - html-код кнопок в правой части панели
+ #}
+{% macro toppanel(label, info, buttons) %}
+<div class="flex mt-5 mb-5 h-[30px]">
+  {# <span class="text-lg font-semibold text-gray-800">{{ label }}</span> #}
+  <div class="text-lg font-semibold text-gray-800">{{ label }}</div>
+  {% if info %}
+    <span class="mx-2 px-2 text-lg font-semibold text-gray-800"> • </span>
+    <span class="me-auto urx-current-server text-lg font-semibold text-gray-800">{{ info }}</span>
+  {% endif %}
+
+  <div class="ms-auto flex *:my-auto">
+    {{ buttons() }}
+  </div>
+</div> {# Панель #}
+{% endmacro %}

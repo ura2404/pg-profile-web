@@ -1,0 +1,3 @@
+SET
+ОШИБКА:  база данных "pg_profile" уже существует
+ALTER DATABASE

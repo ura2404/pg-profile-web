@@ -1,0 +1,73 @@
+<form id="urx-form-tasks" novalidate="novalidate">
+  <div class="overflow-x-auto _rounded-lg _border _border-gray-200 _shadow-sm max-w-2xl mx-auto">
+    <table class="table-fixed min-w-full _divide-y _divide-gray-200 bg-white text-sm mb-auto">
+      
+      {# Шапка таблицы #}
+      <thead class="_bg-gray-50">
+        <tr>
+          <th class="whitespace-nowrap px-4 _pt-1 pb-3 font-semibold text-gray-900 text-left w-1/3">Еxpression</th>
+          <th class="whitespace-nowrap px-4 _pt-1 pb-3 font-semibold text-gray-900 text-left w-2/3">Комментарий</th>
+          <th class="w-[32px]"></th>
+        </tr>
+      </thead>
+
+      {# Тело таблицы (4 строки) #}
+      <tbody class="_divide-y _divide-gray-100">
+
+        {# {% for i in range(1, 5) %} #}
+        {# {% for i in range(tasks|length + 1) %} #}
+        {% for task in tasks %}
+          {# Индекс: {{ i }}, P:{{tasks[i]|length}}, Элемент: {{ tasks[i] }} #}
+          <tr class="hover:bg-gray-50 transition-colors">
+            <td class="px-1 py-1">
+              <input type="hidden" name="server_id" value="{{ server_id }}"/>
+              <input type="text" name="expression" placeholder="* * * * *" 
+                class="w-full px-3 py-1.5 bg-transparent border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white text-gray-700 transition-all"
+                value="{{ task.expression }}" />
+            </td>
+            <td class="px-1 py-1">
+              <input type="text" name="comment" placeholder="Например: ежедневное" 
+                class="w-full px-3 py-1.5 bg-transparent border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white text-gray-700 transition-all"
+                value="{{ task.comment }}" />
+            </td>
+            <td class="w-[32px]">
+              <button class="ui-button-clear p-1.5 _hover:bg-gray-70/70 text-gray-500 hover:text-gray-700 _rounded-full transition-colors" title="Удалить">
+                {# Иконка крестика (X) #}
+                <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+                  <path d="M18 6 6 18"/>
+                  <path d="m6 6 12 12"/>
+                </svg>
+              </button>
+            </td>
+          </tr>
+        {% endfor %}
+
+        <tr class="hover:bg-gray-50 transition-colors">
+          <td class="px-1 py-1">
+            <input type="hidden" name="server_id" value="{{ server_id }}"/>
+            <input type="text" name="expression" placeholder="* * * * *" 
+              class="w-full px-3 py-1.5 bg-transparent border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white text-gray-700 transition-all"
+            />
+          </td>
+          <td class="px-1 py-1">
+            <input type="text" name="comment" placeholder="Например: ежедневное" 
+              class="w-full px-3 py-1.5 bg-transparent border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 focus:bg-white text-gray-700 transition-all"
+            />
+          </td>
+          <td>
+            <button class="ui-button-clear hidden p-1.5 _hover:bg-gray-50/70 text-gray-500 hover:text-gray-700 _rounded-full transition-colors" title="Удалить">
+              {# Иконка крестика (X) #}
+              <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
+                <path d="M18 6 6 18"/>
+                <path d="m6 6 12 12"/>
+              </svg>
+            </button>
+          </td>
+        </tr>
+
+      </tbody>
+    </table>
+  </div>
+
+  <button class="ui-button-submit" type="submit"></button>
+</form>

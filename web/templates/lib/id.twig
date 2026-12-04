@@ -1,0 +1,11 @@
+{# генератор случайного id #}
+{% macro random_id() %}
+{% set letters = 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ' | list %}
+
+{% set ns = namespace(dom_id='el-') %}
+{% for _ in range(8) %}
+  {% set ns.dom_id = ns.dom_id ~ letters | random %}
+{% endfor %}
+
+{{ ns.dom_id }}
+{% endmacro %}

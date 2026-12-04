@@ -1,0 +1,231 @@
+{##
+ # @param paging - описание пагинатора
+ #  page  - текущая страница
+ #  pages - общее кол-во страниц
+ #  size  - размер страницы (кол-во строк)
+ #  defsize - размер страницы из конфига
+ #  total - общее кол-во строк
+ #  from  - номер первой показанной строки
+ #  to    - номер последней показанной строки
+ #  prev  - номер предыдущей страницы
+ #  next  - номер следующей страницы
+ #
+ # @param links  - массив ссылок
+ # @param info   - содержимое инфо блока в пагинаторе
+ #}
+{% macro pagingpanel(paging, links, info) %}
+  <div class="flex items-center justify-between border-t border-gray-200 bg-white px-6 py-4">
+    {# Текст для мобильных / Левая часть #}
+    {# <div class="flex flex-1 justify-between sm:hidden">
+      <button class="relative inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Назад</button>
+      <button class="relative ml-3 inline-flex items-center rounded-lg border border-gray-300 bg-white px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50">Вперед</button>
+    </div> #}
+
+    {# Полноценная пагинация для десктопов #}
+    <div class="_hidden sm:flex sm:flex-1 sm:items-center sm:justify-between">
+      <div>
+        <p class="text-sm text-gray-700">
+          Показано от <span class="font-semibold">{{ paging.from }}</span> до <span class="font-semibold">{{ paging.to }}</span> из <span class="font-semibold">{{ paging.total }}</span> результатов
+        </p>
+      </div>
+
+      <div class="me-auto">
+        {{ info() }}
+      </div>
+
+      {% if paging.total > paging.size %}
+        {% if paging.defsize != paging.size %}
+          {% set _ = links.update({ 'get':  links['get'] + ['size=' ~ paging.size] }) %}
+        {% endif %}
+
+      <div class="ms-auto">
+        <nav class="isolate inline-flex -space-x-px rounded-lg shadow-xs" aria-label="Pagination">
+          {# Кнопка Назад #}
+          {{ prevButton(paging, links) }}
+          
+          {# зоны < #1 ... #2 ... #3 >
+              T = 7
+              1 < 1  2  3  4  5  6  7 >
+              2 < 1  2  3  4  5  6  7 >
+              3 < 1  2  3  4  5  6  7 >
+              4 < 1  2  3  4  5  6  7 >
+              5 < 1  2  3  4  5  6  7 >
+              6 < 1  2  3  4  5  6  7 >
+              7 < 1  2  3  4  5  6  7 >
+
+              T = 8
+              1 < 1  2  3  4  5  .  8 >
+              2 < 1  2  3  4  5  .  8 >
+              3 < 1  2  3  4  5  .  8 >
+              4 < 1  2  3  4  5  .  8 >
+              5 < 1  .  4  5  6  7  8 >
+              6 < 1  .  4  5  6  7  8 >
+              7 < 1  .  4  5  6  7  8 >
+              8 < 1  .  4  5  6  7  8 >
+
+              T = 9
+              1 < 1  2  3  4  5  .  9 >
+              2 < 1  2  3  4  5  .  9 >
+              3 < 1  2  3  4  5  .  9 >
+              4 < 1  2  3  4  5  .  9 >
+              5 < 1  .  4  5  6  .  9 >
+              6 < 1  .  5  6  7  8  9 >
+              7 < 1  .  5  6  7  8  9 >
+              8 < 1  .  5  6  7  8  9 >
+              9 < 1  .  5  6  7  8  9 >
+
+              T = 9
+              1 < 1  2  3  4  5  . 10 >
+              2 < 1  2  3  4  5  . 10 >
+              3 < 1  2  3  4  5  . 10 >
+              4 < 1  2  3  4  5  . 10 >
+              5 < 1  .  4  5  6  . 10 >
+              6 < 1  .  5  7  8  . 10 >
+              7 < 1  .  6  7  8  9 10 >
+              8 < 1  .  6  7  8  9 10 >
+              9 < 1  .  6  7  8  9 10 >
+              10 < 1  .  6  7  8  9 10 >
+
+              T = 14
+              1 < 1  2  3  4  5  . 14 >
+              2 < 1  2  3  4  5  . 14 >
+              3 < 1  2  3  4  5  . 14 >
+              4 < 1  2  3  4  5  . 14>
+              5 < 1  .  4  5  6  . 14 >
+              6 < 1  .  5  6  7  . 14 >
+              7 < 1  .  6  7  8  . 14 > 
+              8 < 1  .  7  8  9  . 14 >
+              9 < 1  .  8  9 10  . 14 >
+              10 < 1  .  9 10 11  . 14 >
+              11 < 1  . 10 11 12 13 14 >
+              12 < 1  . 10 11 12 13 14 >
+              13 < 1  . 10 11 12 13 14 >
+              14 < 1  . 10 11 12 13 14 >
+          #}
+
+          {% if paging.pages <= 7 %}
+            {% for i in range(1, paging.pages + 1 ) %}{{ pageButton(i, paging, links) }}{% endfor %}
+          {% else %}
+
+              {# зона #1 #}
+              {% if paging.page >= 1 and paging.page <= 4 %}
+                {% for i in range(1, 6) %}{{ pageButton(i, paging, links) }}{% endfor %}
+              {% else %}
+                {{ pageButton(1, paging, links) }}
+                <span class="relative inline-flex items-center border border-gray-300 bg-white text-gray-700 px-4 py-2 text-sm font-semibold focus:z-20">...</span>
+              {% endif %}
+
+              {# зона #2 #}
+              {% if paging.pages >= 7 and paging.page >= 5 and paging.page <= paging.pages-4 %}
+                {% for i in range(paging.page-1, paging.page+2) %}{{ pageButton(i, paging, links) }}{% endfor %}
+              {% endif %}
+
+              {# зона #3 #}
+              {% if paging.page >= paging.pages-3 and paging.page <= paging.pages %}
+                {% for i in range(paging.pages-4, paging.pages+1) %}{{ pageButton(i, paging, links) }}{% endfor %}
+              {% else %}
+                <span class="relative inline-flex items-center border border-gray-300 bg-white text-gray-700 px-4 py-2 text-sm font-semibold focus:z-20">...</span>
+                {{ pageButton(paging.pages, paging, links) }}
+              {% endif %}
+
+          {% endif %}
+
+          {# Номера страниц #}
+          {# <button class="relative z-10 inline-flex items-center {% if page == 1  %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20" aria-current="page">1</button>
+          <button class="relative      inline-flex items-center {% if page == 2  %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20">2</button>
+          <button class="relative      inline-flex items-center {% if page == 3  %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20">3</button>
+          <span class="relative inline-flex items-center border border-gray-300        bg-white text-gray-700                                                                                           px-4 py-2 text-sm font-semibold focus:z-20">...</span>
+          <button class="relative      inline-flex items-center {% if page == 4  %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20">4</button>
+          <button class="relative      inline-flex items-center {% if page == 5  %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20">5</button>
+          <button class="relative      inline-flex items-center {% if page == 6  %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20">6</button>
+          <span class="relative inline-flex items-center border border-gray-300        bg-white text-gray-700                                                                                           px-4 py-2 text-sm font-semibold focus:z-20">...</span>
+          <button class="relative      inline-flex items-center {% if page == 10 %} bg-gray-400 text-white {% else %} border border-gray-300 bg-white text-gray-900 hover:bg-gray-50 {% endif %} px-4 py-2 text-sm font-semibold focus:z-20">10</button> #}
+
+          {# <button class="relative z-10 inline-flex items-center {% if page = 1 %) bg-gray-400 {% endif %} px-4 py-2 text-sm font-semibold text-white focus:z-20" aria-current="page">1</button>
+          <button class="relative inline-flex items-center border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus:z-20">2</button>
+          <button class="relative hidden items-center border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus:z-20 md:inline-flex">3</button>
+          <span class="relative inline-flex items-center border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-700 focus:z-20">...</span>
+          <button class="relative inline-flex items-center border border-gray-300 bg-white px-4 py-2 text-sm font-semibold text-gray-900 hover:bg-gray-50 focus:z-20">10</button> #}
+
+          {# Кнопка Вперед #}
+          {{ nextButton(paging, links) }}
+        </nav>
+      </div>
+      {% endif %}
+    </div>
+  </div>
+{% endmacro %}
+
+{% macro pageButton(page, paging, links) %}
+  {% set get = links['get'] + ['page=' ~ page] %}
+  {% set url = links.baseUrl  ~ '?' ~ get|join('&') %}
+
+  {# <button class="{% if paging.page == page %}border-gray-400 bg-gray-400 text-white {% else %}border-gray-300 bg-white text-gray-900 hover:bg-gray-50{% endif %}
+      border relative z-10 inline-flex items-center  px-4 py-2 text-sm font-semibold focus:z-20" aria-current="page">
+    {{ page }}
+  </button> #}
+
+  <a title="Страница {{ page }}" href="{{ url }}" aria-current="page"
+    {# class="relative inline-flex items-center _rounded-l-lg border border-gray-300 px-3 py-2 text-gray-400 focus:z-20 {% if paging.prev %} bg-white hover:bg-gray-50 {% else %} bg-gray-100 {% endif %}" #}
+    class="{% if paging.page == page %}border-gray-400 bg-gray-400 text-white {% else %}border-gray-300 bg-white text-gray-900 hover:bg-gray-50{% endif %}
+          border relative z-10 inline-flex items-center  px-4 py-2 text-sm font-semibold focus:z-20"
+  >{{ page }}</a>
+{% endmacro %}
+
+{% macro prevButton(paging, links) %}
+  {% if paging.total > paging.size %}    
+    {% if paging.page > 1 %}
+      {% set get = links['get'] + ['page=' ~ (paging.page-1)] %}
+      {% set url = links.baseUrl  ~ '?' ~ get|join('&') %}
+
+      <a title="Предыдущая страница" href="{{ url }}" 
+        class="relative inline-flex items-center rounded-l-lg border border-gray-300 px-3 py-2 focus:z-20
+        text-gray-400 bg-white hover:bg-gray-50" 
+      >
+        {# <span class="sr-only">Предыдущая</span> #}
+        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.83 10l3.94 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" />
+        </svg>
+      </a>
+    {% else %}
+      <button
+        class="relative inline-flex items-center rounded-l-lg border border-gray-300 px-3 py-2 _focus:z-20
+        text-gray-400 bg-gray-100"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M12.79 5.23a.75.75 0 01-.02 1.06L8.83 10l3.94 3.71a.75.75 0 11-1.04 1.08l-4.5-4.25a.75.75 0 010-1.08l4.5-4.25a.75.75 0 011.06.02z" clip-rule="evenodd" />
+        </svg>
+      </button>
+    {% endif %}  
+  {% endif %}
+{% endmacro %}
+
+{% macro nextButton(paging, links) %}
+  {% if paging.total > paging.size %}    
+    {% if paging.page < (paging.pages)%}
+      {% set get = links['get'] + ['page=' ~ (paging.page+1)] %}
+      {% set url = links.baseUrl  ~ '?' ~ get|join('&') %}
+
+      <a title="Следующая страница" href="{{ url }}" 
+        class="relative inline-flex items-center rounded-r-lg border border-gray-300 px-3 py-2 focus:z-20
+        text-gray-400 bg-white hover:bg-gray-50"
+      >
+        {# <span class="sr-only">Следующая</span> #}
+        <span class="{% if not paging.next %} cursor-default {% endif %}">
+          <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+            <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.17 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+          </svg>
+        </span>
+      </a>
+    {% else %}
+      <button
+        class="relative inline-flex items-center rounded-r-lg border border-gray-300 px-3 py-2 _focus:z-20
+        text-gray-400 bg-gray-100"
+      >
+        <svg class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true">
+          <path fill-rule="evenodd" d="M7.21 14.77a.75.75 0 01.02-1.06L11.17 10 7.23 6.29a.75.75 0 111.04-1.08l4.5 4.25a.75.75 0 010 1.08l-4.5 4.25a.75.75 0 01-1.06-.02z" clip-rule="evenodd" />
+        </svg>
+      </button>
+    {% endif %}
+  {% endif %}
+{% endmacro %}

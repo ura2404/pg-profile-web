@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="ru">
+  <head>
+    <title>Web control</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="home" content="{{ links.home }}" />
+    <script src="tailwind-5.48.0.js"></script>
+    <link rel="stylesheet" href="main.css">
+    {% block styles %}{% endblock %}
+  </head>
+  <body class="flex h-screen">
+    <div class="container flex flex-col mx-auto bg-gray-10">
+      {% block breadcrumbs %}{% endblock %}
+      {% block main %}{% endblock %}
+    </div>
+    {% block scripts %}
+      <script src="jquery-4.0.0.min.js"></script>
+      <script src="jquery.validate.min.js"></script>
+      <script src="messages_ru.min.js"></script>
+    {% endblock %}
+  </body>
+</html>
