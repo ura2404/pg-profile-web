@@ -47,10 +47,12 @@ select profile.disable_server('local');
 -- ----------------------------------------------------------------------------
 -- drop table if exists profile.urx_config;
 create table if not exists profile.urx_config(
-   name        text not null primary key
-  ,value       text not null 
+   name        text    not null primary key
+  ,value       text    not null
+  ,is_manual   boolean default null
   ,description text
 );
+do $$ begin alter table profile.urx_config add column is_manual boolean default null;  exception when sqlstate '42701' then null; end $$;
 
 -- ----------------------------------------------------------------------------
 -- Уровни логирования:
@@ -59,15 +61,16 @@ create table if not exists profile.urx_config(
 --   2 - INFO    - общая информация
 --   3 - DETAILS - подробная информация
 --   4 - DEBUG   - отладочная информация
-insert into profile.urx_config(name, value, description) values
-   ('connstr', 'default', 'строка подключения к БД pg_profile')
-  ,('page_size', '10'  , 'кол-во строк страницы пагинации'    )
-  ,('log_level', '1'   , 'уровень логирования событий:
+insert into profile.urx_config(name, value, description, is_manual) values
+   ('connstr'   , 'default', 'строка подключения к БД pg_profile', null)
+  ,('page_size' , '10'     , 'кол-во строк страницы пагинации'   , true)
+  ,('sample_age', '30'     , 'срок хранения снимков, дни'        , true)
+  ,('log_level' , '1'      , 'уровень логирования событий:
 - 0 - NULL    - логирования нет
 - 1 - ERROR   - ошибки
 - 2 - INFO    - общая информация
 - 3 - DETAILS - подробная информация
-- 4 - DEBUG   - отладочная информация'                        )
+- 4 - DEBUG   - отладочная информация'                           , true)
 on conflict (name) do nothing; --update
 -- on conflict (name) do update
 -- set value       = excluded.value
@@ -84,7 +87,7 @@ create table if not exists profile.urx_log(
   ,info       text
   ,resolved   boolean              default null
 );
-do $$ begin alter table if exists profile.urx_samples_log add constraint "urx_samples_log_server_id_fkey" foreign key (server_id) references profile.servers(server_id) on delete cascade; exception when sqlstate '42710' then null; end $$;
+-- do $$ begin alter table if exists profile.urx_log add constraint "urx_log_server_id_fkey" foreign key (server_id) references profile.servers(server_id) on delete cascade; exception when sqlstate '42710' then null; end $$;
 
 do $$ begin alter table profile.urx_log add column resolved boolean default null;  exception when sqlstate '42701' then null; end $$;
 
@@ -355,20 +358,21 @@ begin
   into lServers, lTotal, lProblems
   from (
     with _log as (
-      select server_id, count(*) as problems
-      from profile.urx_log
-      where resolved is null and status = -1
+      select srv.server_id, count(*) as problems
+      from profile.servers as srv
+        left join profile.urx_log as log using(server_id)
+      where log.resolved is null and log.status = -1
       group by server_id
     )
     select 
-      row_number() over (order by server_created) as rn,
+      row_number() over (order by srv.server_created) as rn,
       count(*) over () as total_count,
-      server_id,
-      server_name, 
-      connstr, 
+      srv.server_id,
+      srv.server_name, 
+      srv.connstr, 
       to_char(server_created, 'YYYY-MM-DD HH24:MI:SS') as server_created,
       enabled,
-      (select count(*) from profile.samples where server_id = srv.server_id) as samples_count,
+      (select count(*) from profile.samples   where server_id = srv.server_id) as samples_count,
       (select count(*) from profile.urx_tasks where server_id = srv.server_id) as tasks_count,
       (select count(*) from _log) as problems_count,
       log.problems
@@ -413,8 +417,10 @@ as $function$
 declare
   lServer text;
 begin
+  -- perform profile.urx_remove_all_samples(pServerId);
   select server_name into lServer from profile.servers where server_id = pServerId;
   perform profile.drop_server(lServer);
+  delete from profile.urx_log where server_id = pServerId;
   perform profile.urx_log(2, pServerId, 'remove_server', 1, lServer);
   return json_build_object ('status', 1);
 
@@ -518,27 +524,38 @@ begin
           'sample_id', t.sample_id,
           'created'  , t.sample_time,
           'diff'     , t.diff,
+          'baseline' , t.bl_name,
           'action'   , null,
           'total'    , t.total_count,
           'server_id', t.server_id,
-          'ismax'    , t.ismax
+          'ismax'    , t.ismax,
+          'selected' , ''
         ) order by t.server_id, t.sample_id, t.sample_time
       ),
       coalesce(max(t.total_count), 0)
     into lSamples, lTotal
     from (
-      with prepared_data as (
+      with baselines as (
+        select
+          row_number() over (order by bl_id) as bln,
+          server_id, bl_id, bl_name
+        from profile.baselines
+        where server_id = pServerId
+        group by server_id, bl_id
+      ),
+      prepared_data as (
         select
           server_id,
           sample_id,
           sample_time,
           -- Находим разницу между текущим замером и предыдущим для этой же группы (server_id, sample_id)
-          sample_time - LAG(sample_time) over ( 
+          sample_time - lag(sample_time) over ( 
               partition by server_id 
               order by sample_id, sample_time
           ) as diff_interval
         from 
           profile.samples
+        where server_id = pServerId
       ),
       extracted_units as (
         select 
@@ -575,10 +592,15 @@ begin
             case when m > 0 or h > 0 or d > 0 then m || ' мин' end, -- выводим минуты, если есть часы/дни или сами минуты
             s || ' сек'
           )
-        end as diff
+        end as diff,
+        -- coalesce(bl.bl_name,'') as bl_name
+        coalesce(bl.bln::text,'') as bl_name
       from  
         extracted_units as smp
         join profile.servers as srv using (server_id)
+        left join profile.bl_samples as bls on bls.server_id = smp.server_id and bls.sample_id = smp.sample_id
+        -- left join profile.baselines as bl on bl.server_id = smp.server_id and bl.bl_id = bls.bl_id
+        left join baselines as bl on bl.server_id = smp.server_id and bl.bl_id = bls.bl_id
       where
         (pServerId = -1 or srv.server_id = pServerId)
         limit lSize offset lFrom
@@ -691,7 +713,7 @@ begin
       and exists ( select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'server_id' and a.attnum > 0 and not a.attisdropped )  -- выбор поля
       and exists ( select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'sample_id' and a.attnum > 0 and not a.attisdropped )  -- выбор поля
   loop
-    lQuery = format('delete from %I.%I where server_id = %s', 'profile', lRecord.table_name, pServerId);          
+    lQuery = format('delete from %I.%I where server_id = %s', 'profile', lRecord.table_name, pServerId);
     execute lQuery;
   end loop;
 
@@ -706,7 +728,7 @@ begin
       and exists     ( select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'server_id' and a.attnum > 0 and not a.attisdropped )  -- выбор поля
       and not exists ( select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'sample_id' and a.attnum > 0 and not a.attisdropped )  -- выбор поля
   loop
-    lQuery = format('delete from %I.%I where server_id = %s', 'profile', lRecord.table_name, pServerId);          
+    lQuery = format('delete from %I.%I where server_id = %s', 'profile', lRecord.table_name, pServerId);
     execute lQuery;
   end loop;
 
@@ -715,7 +737,7 @@ begin
   perform profile.urx_log(2, pServerId, 'remove_samples', 1, lMessage);
   return json_build_object (
     'status', 1,
-    'message', lMessage
+    'message', lQuery --lMessage
   );
 exception
   when others then 

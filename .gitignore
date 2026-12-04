@@ -1,3 +1,7 @@
 .vscode
+.clinerules
+.pytest_cache
+__pycache__/
+*.pyc
 
 env.sh

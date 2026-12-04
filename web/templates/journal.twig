@@ -1,0 +1,81 @@
+{% extends "common.twig" %}
+{% from "lib/breadcrumbs.twig" import breadcrumbs %}
+{% from "lib/toppanel.twig" import toppanel %}
+{% from "lib/table.twig" import table %}
+
+
+{% set home = 'journal' %}
+
+{# описание шапки таблицы #}
+{% set params = {
+  'number'   : { 'label': '#'        , 'w': 'w-16', 'cl': { 'head': 'text-center', 'body': 'text-center' }},
+  'server'   : { 'label': 'Сервер'   , 'w': 'w-40', 'cl': { 'head': null         , 'body': null }},
+  'tag'      : { 'label': 'Метка'    , 'w': 'w-28', 'cl': { 'head': null         , 'body': null }},
+  'status'   : { 'label': 'Статус'   , 'w': 'w-24', 'cl': { 'head': 'text-center', 'body': 'text-center' }},
+  'created'  : { 'label': 'Время'    , 'w': 'w-44', 'cl': { 'head': null         , 'body': null }},
+  'info'     : { 'label': 'Сообщение', 'w': 'w-96', 'cl': { 'head': null         , 'body': 'whitespace-normal break-words' }},
+  'server_id': { 'label': null       ,              'cl': { 'head': 'hidden'     , 'body': 'hidden' }}
+} %}
+
+{# список полей для форматера #}
+{% set fTags = ['server', 'status', 'info'] %}
+
+{# форматеры для полей из списка fTags #}
+{% macro formatters(column, tr) %}
+  {% if column == 'server' %}
+    {% if server.server_id == -1 %}
+      <a href="{{ links.home }}/journal?server_id={{ tr.server_id }}" class="text-cyan-600 hover:underline underline-offset-3" title="Журнал сервера">{{ tr.server | e }}</a>
+    {% else %}
+      {{ tr.server | e }}
+    {% endif %}
+
+  {% elif column == 'status' %}
+    {% if tr.status == -1 %}
+      <span class="font-semibold text-red-600">Ошибка</span>
+    {% elif tr.status == 1 %}
+      <span class="font-semibold text-green-600">OK</span>
+    {% else %}
+      <span class="text-gray-500">{{ tr.status }}</span>
+    {% endif %}
+
+  {% elif column == 'info' %}
+    {% if tr[column] %}
+      <div class="whitespace-normal break-words text-xs">{{ tr[column] | e }}</div>
+    {% endif %}
+
+  {% endif %}
+{% endmacro %}
+
+{# кнопки для верхней панели #}
+{% macro buttons() %}
+{% endmacro %}
+
+{% macro pagingInfo() %}
+  <p id="urx-journal-panel" class="hidden ms-10 text-sm text-gray-700">
+    Всего записей: <span class="urx-journal-count font-semibold">{{ paging.total }}</span>
+  </p>
+{% endmacro %}
+
+{% block breadcrumbs %}
+  {{ super() }}
+  {{ breadcrumbs('Журнал', links) }}
+{% endblock %}
+
+{% block main %}
+  {% if server.server_id != -1 %}
+    {% set info = server.server %}
+  {% else %}
+    {% set info = null %}
+  {% endif %}
+
+  {% set _ = links.update({'baseUrl': links['home'] ~ '/' ~ home }) %}
+
+  {% set _ = links.update({ 'get': [] }) %}
+  {% if server.server_id != -1 %}
+    {% set _ = links.update({ 'get': links['get'] + ['server_id=' ~ server.server_id] }) %}
+  {% endif %}
+
+  {{ super() }}
+  {{ toppanel('Журнал', info, buttons) }}
+  {{ table('#urx-journal-list', params, data, fTags, formatters, links, paging, pagingInfo) }}
+{% endblock %}

@@ -1,13 +1,15 @@
 import sys
-import psycopg2
+import psycopg
 import re
 import json
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 
 def print_error(e):
-  print(json.dumps({'status': -1, 'message': f"Ошибка: {e}"}, ensure_ascii=False, indent=2, default=str))
-  exit()
+  # Детали — только в stderr (лог сервера); клиенту — общее сообщение
+  print(f"Ошибка: {e}", file=sys.stderr)
+  print(json.dumps({'status': -1, 'message': 'Ошибка при загрузке данных'}, ensure_ascii=False, indent=2, default=str))
+  sys.exit(0)
 
 # получение аргументов командной строки вида 'ключ=значение' в словарь.
 def get_query_params():
@@ -75,7 +77,7 @@ def get_data():
 
   
   try:
-    with psycopg2.connect(get_connstr()) as conn:
+    with psycopg.connect(get_connstr()) as conn:
       with conn.cursor() as cur:
         cur.execute("SELECT profile.urx_get_servers(%s,%s);", (int(page), int(size)))
         result = cur.fetchone()[0]
@@ -104,7 +106,7 @@ def main():
   #   page = 1    
 
   config = get_config()
-  home = config.get('HOME') + ':' + config.get('PORT')
+  home = f"{config.get('HOME') or 'http://localhost'}:{config.get('PORT') or '8080'}"
 
   template = get_template('servers.twig')
 
@@ -112,7 +114,8 @@ def main():
   data['links'] = {
     'Home'    : home,
     'Серверы' : home + '/servers',
-    'Снимки'  : home + '/samples'
+    'Снимки'  : home + '/samples',
+    'Журнал'  : home + '/journal'
   }
 
   output = template.render(data)

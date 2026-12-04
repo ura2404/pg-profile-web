@@ -7,7 +7,8 @@ export default class Modal {
     let $this = this;
 
     // Закрытие по клику на крестик или кнопку "Отмена"
-    this.$element.find('.ui-button-close').on('click', () => this.hide());
+    // this.$element.find('.ui-button-close').on('click', () => this.hide());
+    this.$element.find('.ui-modal-close').on('click', () => this.hide());
 
     // Закрытие по клику на серый фон вокруг окна
     // this.$element.on('click', function(e) {
@@ -24,7 +25,8 @@ export default class Modal {
 
   setAction(id, action){
     let $win = $(this.$id);
-    let $btn = this.$element.find('.ui-bottom').find('.ui-button-' + id);
+    let $btn = this.$element.find('.ui-bottom').find('.ui-modal-' + id);
+    this.$element.data('ok', $btn);
     if(this.$element.length && typeof action === 'function') $btn.on('click',action);
   }
 

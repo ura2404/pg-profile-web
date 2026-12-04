@@ -1,17 +1,31 @@
-import Esc   from './lib/esc.js';
-import Ajax  from './lib/ajax.js';
-import Modal from './lib/modal.js';
-import Menu  from './lib/menu.js';
-import Form  from './lib/form.js';
+import Esc    from './lib/esc.js';
+import Ajax   from './lib/ajax.js';
+import Modal  from './lib/modal.js';
+import Menu   from './lib/menu.js';
+import Form   from './lib/form.js';
+import {Button} from './lib/button.js';
 
 const esc = new Esc();
 const ajax = new Ajax();
 
 // ----------------------------------------------------------------------------
 $(document).ready(function(){
+  // const urlParams = new URLSearchParams(window.location.search);
+  // const page = urlParams.get('page');
+
+  const url = new URL(window.location.href);
+  const page = Number(url.searchParams.get('page')) || 1;
+
+  // ----------------------------------------------
   const $servers = $('#urx-servers-list');
   if(!$servers.length) return;
 
+  if(!$servers.find('tbody tr').length && page > 1){
+    console.log(page);
+    url.searchParams.set('page', page -1);
+    window.location.href = url.toString();
+  }
+  
   // ----------------------------------------------
   const winTasks = new Modal($('#urx-modal-tasks'));
   winTasks.cleaned = true;
@@ -20,6 +34,11 @@ $(document).ready(function(){
   const validatorTasks = {
     submitHandler: async function(form, e) {
       e.preventDefault(); // отключить submit
+
+      const $button = winTasks.$element.data('ok');
+      const button = new Button($button);
+      if(! button.isEnabled()) return;
+      button.setStatus('wait');
 
       // сбор данных
       let data = [];
@@ -49,9 +68,14 @@ $(document).ready(function(){
 
       const rules = JSON.stringify(data);
       const response = await ajax.get('/ajax/tasksp.py',{rules, rules});
-      if(response.status == -1) alert(response.message); //console.log(response.message);
+      if(response.status == -1){
+        button.resetStatus('error');
+        setTimeout(() => { alert(response.message) }, 100);
+      }
       else{
-        // winTasks.hide();
+        button.resetStatus('success');
+        // setTimeout(() => { alert('OK') }, 100);
+        // winServer.hide();
         location.reload();
       }
 
@@ -63,7 +87,6 @@ $(document).ready(function(){
     const formTasks = new Form($('#urx-form-tasks'));
     formTasks.validator(validatorTasks);
     formTasks.submit(e);
-
   });
 
   // ----------------------------------------------------
@@ -111,18 +134,39 @@ $(document).ready(function(){
     },   
     submitHandler: async function(form, e) {       // хэндлер успешной отправки формы
       e.preventDefault(); // отключить submit
+
+      const $button = winServer.$element.data('ok');
+      const button = new Button($button);
+      if(! button.isEnabled()) return;
+      button.setStatus('wait');
+
       const $form   = $(form);
       const server_id = $form.find('input[name="server_id"]').val();
       const server    = $form.find('input[name="server"]').val();
       const connstr   = $form.find('input[name="connstr"]').val();
 
       const response = await ajax.get('/ajax/serverp.py',{server_id: server_id, server: server, connstr: connstr });
-      if(response.status == -1) { alert(response.message); /*console.log(response.message);*/ }
-      else{
-        // winServer.hide();
-        location.reload();
+      if(response.status == -1){
+        button.resetStatus('error');
+        setTimeout(() => { alert(response.message) }, 100);
       }
-    }            
+      else{
+        const $tr       = winServer.$element.data('tr');
+        const server_id = $form.find('input[name="server_id"]').val();
+        const server    = $form.find('input[name="server"]').val();
+        const connstr   = $form.find('input[name="connstr"]').val();
+
+        if($tr && server_id){
+          $tr.find('td[data-column="server"]').find('a').text(server);
+          $tr.find('td[data-column="connstr"]').text(connstr);
+        }
+
+        button.resetStatus('success');
+        // setTimeout(() => { alert('OK') }, 100);
+        if(!server_id) location.reload();
+        else winServer.hide();
+      }     
+    }
   };
 
   formServer.validator(validatorServer);
@@ -135,32 +179,23 @@ $(document).ready(function(){
   // кнопка "Сделать снимок"
   $('.ui-button.urx-sample').on('click', async function(e){
     e.stopPropagation();
+    $(this).blur();
 
-    const $button = $(this);
-    if($button.hasClass('disabled')) return;
-
-    $button.addClass('disabled');
+    const button = new Button($(this));
+    if(! button.isEnabled()) return;
 
     const $tr = $(this).parents('tr');
     const server_id = $tr.find('td[data-column="server_id"]').text().trim();
     const $samples   = $tr.find('td[data-column="samples"]');
 
-    const $action  = $(this).find('.ui-button-icon.urx-sample');
-    const $success = $(this).find('.ui-button-icon.urx-success');
-    const $error   = $(this).find('.ui-button-icon.urx-error');
-    const $loading = $(this).find('.ui-button-icon.urx-loading');
-
-    $action.addClass('hidden'); $loading.removeClass('hidden');
-
-    let response = await ajax.get('/ajax/samplet.py',{server_id, server_id});
+    button.setStatus('wait');
+    let response = await ajax.get('/ajax/samplet.py',{server_id, server_id});   
     if(response.status == -1){
-      $loading.addClass('hidden'); $error.removeClass('hidden');
-      setTimeout(() => { $error.addClass('hidden'); $action.removeClass('hidden'); $button.removeClass('disabled'); }, 1000);
-      alert(response.message);
+      button.resetStatus('error');
+      setTimeout(() => { alert(response.message) }, 100);
     }
     else{
-      $loading.addClass('hidden'); $success.removeClass('hidden'); 
-      setTimeout(() => { $success.addClass('hidden'); $action.removeClass('hidden'); $button.removeClass('disabled'); }, 1000);
+      button.resetStatus('success');
       $samples.text(response.data);
     }
   })
@@ -179,17 +214,19 @@ $(document).ready(function(){
     const samples   = $tr.find('td[data-column="samples"]').text().trim();
     const server_id = $tr.find('td[data-column="server_id"]').text().trim();
     
-    const $edit   = $menu.find('.urx-edit').data('server_id',server_id);
-    const $copy   = $menu.find('.urx-copy').data('server_id',server_id);
-    const $clear  = $menu.find('.urx-clear').data('server_id',server_id);
-    const $timer  = $menu.find('.urx-timer').data('server_id',server_id);
-    const $delete = $menu.find('.urx-delete').data('server_id',server_id);
+    const $edit    = $menu.find('.urx-edit').data('server_id',server_id);
+    const $copy    = $menu.find('.urx-copy').data('server_id',server_id);
+    const $clear   = $menu.find('.urx-clear').data('server_id',server_id);
+    const $timer   = $menu.find('.urx-timer').data('server_id',server_id);
+    const $delete  = $menu.find('.urx-delete').data('server_id',server_id);
+    const $journal = $menu.find('.urx-journal').data('server_id',server_id);
 
     menuAction.enableItem($edit);
     menuAction.enableItem($copy);
     if(samples == '') menuAction.hideItem($clear); else menuAction.enableItem($clear);
     menuAction.enableItem($timer);
     menuAction.enableItem($delete);
+    menuAction.enableItem($journal);
     menuAction.show();
   });
 
@@ -215,12 +252,15 @@ $(document).ready(function(){
     if(result.status == -1) console.log(result.message);
     else winTasks.setContent(result.data);
 
+    // ------------
     // кнопка очистить
     winTasks.$element.find('.ui-button-clear').on('click', function(e){
       e.preventDefault();
       $(this).closest('tr').find('input').val('');
       $(this).addClass('hidden');
     });
+
+    // ------------
     winTasks.$element.find('input').on('change', function(e){
       e.preventDefault();
       $(this).closest('tr').find('.ui-button-clear').removeClass('hidden');
@@ -232,64 +272,69 @@ $(document).ready(function(){
   $('.ui-menu-item.ui-item-enabled.urx-delete').on('click', async function(e){
     e.stopPropagation();
     esc.hide(e);
+    $(this).blur();
     if(!confirm('Вы уверены?')) return;
+
+    const button = new Button($(this).parent().prev());
+    if(! button.isEnabled()) return;
 
     const $tr = $(this).parents('tr');
     const server_id = $tr.find('td[data-column="server_id"]').text().trim();
 
-    const $parent  = $(this).parent().prev();
-    const $action  = $parent.find('.ui-button-icon.urx-action');
-    const $success = $parent.find('.ui-button-icon.urx-success');
-    const $error   = $parent.find('.ui-button-icon.urx-error');
-    const $loading = $parent.find('.ui-button-icon.urx-loading');
-
-    $action.addClass('hidden'); $loading.removeClass('hidden');
-
-    const response = await ajax.get('/ajax/serverr.py',{server_id, server_id});
+    button.setStatus('wait');
+    let response = await ajax.get('/ajax/serverr.py',{server_id, server_id});   
     if(response.status == -1){
-      $loading.addClass('hidden'); $error.removeClass('hidden');
-      setTimeout(() => { $error.addClass('hidden'); $action.removeClass('hidden'); }, 1000);
-      alert(response.message);
+      button.resetStatus('error');
+      setTimeout(() => { alert(response.message) }, 0);
     }
     else{
-      // $loading.addClass('hidden'); $success.removeClass('hidden'); 
-      // setTimeout(() => { $success.addClass('hidden'); $action.removeClass('hidden'); }, 1000);
+      button.resetStatus('success');
       location.reload();
     }
-  });
 
+  });
 
   // ----------------------------------------------------
   // кнопка "Очистить"
   $('.ui-menu-item.ui-item-enabled.urx-clear').on('click', async function(e){
     e.stopPropagation();
     esc.hide(e);
+    $(this).blur();
     if(!confirm('Вы уверены?')) return;
+
+    const button = new Button($(this).parent().prev());
+    if(! button.isEnabled()) return;
 
     const $tr = $(this).parents('tr');
     const server_id = $tr.find('td[data-column="server_id"]').text().trim();
     const $samples   = $tr.find('td[data-column="samples"]');
 
-    const $parent  = $(this).parent().prev();
-    const $action  = $parent.find('.ui-button-icon.urx-action');
-    const $success = $parent.find('.ui-button-icon.urx-success');
-    const $error   = $parent.find('.ui-button-icon.urx-error');
-    const $loading = $parent.find('.ui-button-icon.urx-loading');
-
-    $action.addClass('hidden'); $loading.removeClass('hidden');
-
-    let result = await ajax.get('/ajax/samplesr.py',{server_id, server_id});
-    if(result.status == -1){
-      $loading.addClass('hidden'); $error.removeClass('hidden');
-      setTimeout(() => { $error.addClass('hidden'); $action.removeClass('hidden'); }, 1000);
-      alert(result.message);
+    button.setStatus('wait');
+    let response = await ajax.get('/ajax/samplesr',{server_id, server_id});   
+    if(response.status == -1){
+      button.resetStatus('error');
+      setTimeout(() => { alert(response.message) }, 0);
     }
     else{
-      $loading.addClass('hidden'); $success.removeClass('hidden'); 
-      setTimeout(() => { $success.addClass('hidden'); $action.removeClass('hidden'); }, 1000);
+      button.resetStatus('success');
       $samples.text('');
       // location.reload();
-    }
+    }    
+  });
+
+  // ----------------------------------------------------
+  // кнопка "Журнал"
+  $('.ui-menu-item.ui-item-enabled.urx-journal').on('click', function(e){
+    e.stopPropagation();
+    esc.hide(e);
+
+    const $tr = $(this).parents('tr');
+    const server_id = $tr.find('td[data-column="server_id"]').text().trim();
+
+    const url = new URL(window.location.href);
+    url.pathname = '/journal';
+    url.searchParams.set('server_id', server_id);
+    window.location.href = url.toString();
   });
 
   // ----------------------------------------------------
@@ -297,6 +342,7 @@ $(document).ready(function(){
   $('.ui-button.urx-add').on('click', function(e){
     e.stopPropagation();
     esc.hide(e);
+
     winServer.setTitle('Новый сервер');
     winServer.show();
     formServer.reset();
@@ -307,6 +353,9 @@ $(document).ready(function(){
   $('.ui-menu-item.ui-item-enabled.urx-edit').on('click', function(e){
     e.stopPropagation();
     esc.hide(e);
+
+    winServer.$element.data('tr', $(this).parents('tr'));
+
     winServer.setTitle('Изменить параметры сервера');
     winServer.show();
     formServer.reset();
@@ -328,6 +377,7 @@ $(document).ready(function(){
   $('.ui-menu-item.ui-item-enabled.urx-copy').on('click', function(e){
     e.stopPropagation();
     esc.hide(e);
+
     winServer.setTitle('Дублировать праметры сервера');
     winServer.show();
     formServer.reset();
@@ -349,14 +399,28 @@ $(document).ready(function(){
   $('.ui-button.urx-check').on('click', async function(e){
     const connstr = formServer.getValue('connstr');
     if(connstr){
+      const button = new Button($(this));
+      if(! button.isEnabled()) return;
+      button.setStatus('wait');
+
       const response = await ajax.get('/ajax/connstrc.py',{connstr, connstr});
       if(response.status == -1){
-        alert(response.message);
+        button.resetStatus('error');
+        setTimeout(() => { alert(response.message) }, 100);
       }
       else{
-        alert('OK');
+        button.resetStatus('success');
+        // setTimeout(() => { alert('OK') }, 100);
       }
     }
+    else{
+      formServer.focus('connstr');
+      const validator  = formServer.$element.validate();     
+      validator.showErrors({
+        "connstr": "Не описана строка подключения"
+      });
+    }
+
   })
 
 });

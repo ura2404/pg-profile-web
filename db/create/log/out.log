@@ -8,12 +8,12 @@ CREATE EXTENSION
  disable_server 
 ----------------
               1
-(1 строка)
+(1 row)
 
 CREATE TABLE
-INSERT 0 1
-CREATE TABLE
 DO
+INSERT 0 0
+CREATE TABLE
 DO
 CREATE TABLE
 CREATE INDEX

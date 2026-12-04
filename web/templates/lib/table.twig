@@ -11,43 +11,49 @@
  # @param paging      - данные пагинатора
  # @param paging_info - содержимое инфо блока в пагинаторе
  #}
-{% macro table(tag, params, data, fTags, formatters, links, paging, pagingInfo) %}
+{% macro table(tag, params, data, fTags, formatters, links, paging, pagingInfo, row_highlight='') %}
 
 <div class="_flex-grow _overflow-hidden rounded-xl border border-gray-200 shadow-sm bg-white">
-  <table {% if tag.startswith('#') %}id="{{ tag.partition('#')[2] }}"{% endif %}  class="{% if tag.startswith('.') %}{{ id.partition('#')[2] }}{% endif %} 
-    table-fixed min-w-full divide-y divide-gray-300 text-left text-sm"
+  <table {% if tag.startswith('#') %}id="{{ tag.partition('#')[2] }}"{% endif %}
+      class="{% if tag.startswith('.') %}{{ id.partition('.')[2] }}{% endif %} 
+             table-fixed min-w-full divide-y divide-gray-300 text-left text-sm"
   >
-    <colgroup>
+    {# <colgroup>
       {% for column, data in params.items() %}
         {% if data.w %}<col class="{{ data.w }}" />{% endif %}
       {% endfor %}
-    </colgroup>
+    </colgroup> #}
 
     <thead class="bg-gray-200">
       <tr>
-      {% for column, data in params.items() %}
-        <th data-columb="{{ column }}" class="px-2 py-4 font-medium text-gray-900
-          {{ data.cl.head if data.cl.head else '' }}
-        ">{{ data.label }}</th>
-      {% endfor %}
+        {% for column, data in params.items() %}
+          <th data-columb="{{ column }}" class="px-2 py-4 font-medium text-gray-900
+            {{ data.cl.head if data.cl.head else '' }}"
+          >{{ data.label }}</th>
+        {% endfor %}
       </tr>
     </thead>
 
     <tbody class="divide-y divide-gray-200">
-    {% for tr in data %}
-    <tr class="transition {% if tr.enabled == 0 %} !text-gray-400 bg-gray-50 {% else %} text-gray-800 hover:bg-cyan-50 {% endif %}">
-      {% for column, data in tr.items() %}
-        {% if column in fTags %}
-          <td data-column="{{ column }}" class="whitespace-nowrap px-2 py-1 {{ params[column].cl.body }}">{{ formatters(column, tr) }}</td>
-        {% else %}
-          <td data-column="{{ column }}" class="whitespace-nowrap px-2 py-1 {{ params[column].cl.body }}">
-            <div class="py-1.5 h-9">{{ data }}</div>
-          </td>
-        {% endif %}
-
+      {% for tr in data %}
+        <tr class="transition {% if tr.enabled == 0 %} !text-gray-400 bg-gray-50 {% else %} text-gray-800 _hover:bg-cyan-50 {% endif %}
+          {% if row_highlight %}
+            {{ row_highlight(tr) }}
+          {% else %}
+            hover:bg-gray-100
+          {% endif %}
+        ">
+          {% for column, data in tr.items() %}
+            {% if column in fTags %}
+              <td data-column="{{ column }}" class="whitespace-nowrap px-2 py-1 {{ params[column].cl.body }}">{{ formatters(column, tr) }}</td>
+            {% else %}
+              <td data-column="{{ column }}" class="whitespace-nowrap px-2 py-1 {{ params[column].cl.body }}">
+                <div class="py-1.5 h-9">{{ data }}</div>
+              </td>
+            {% endif %}
+          {% endfor %}
+        </tr>
       {% endfor %}
-    </tr>
-    {% endfor %}
     </tbody>
   </table>
 

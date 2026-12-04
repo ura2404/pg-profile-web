@@ -1,3 +1,7 @@
+{% from "lib/button.twig" import button %}
+{% from "lib/button.twig" import actionButton %}
+{% from "lib/button.twig" import buttonIcon %}
+
 {# {% macro empty() %}{% endmacro %} #}
 
 {# Модальное окно (Задний фон-затемнение) 
@@ -7,8 +11,11 @@
 • max-w-md w-full — ограничивает максимальную ширину окна на больших экранах, но делает его на 100% ширины на мобильных телефонах.
 #}
 {% macro modal(tag, title, buttons='', body='' ) %}
-<div {% if tag.startswith('#') %}id="{{ tag.partition('#')[2] }}"{% endif %}  class="{% if tag.startswith('.') %}{{ id.partition('#')[2] }}{% endif %} 
-  ui-modal-overlay hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50 _transition-all _duration-300 _ease-in-out"
+<div {% if tag.startswith('#') %}id="{{ tag.partition('#')[2] }}"{% endif %}  
+  class="{% if tag.startswith('.') %}{{ tag.partition('.')[2] }}{% endif %} 
+         ui-modal-overlay hidden fixed inset-0 bg-black/50 
+         flex items-center justify-center z-50
+         _transition-all _duration-300 _ease-in-out"
 >
   {# Само окно #}
   <div _id="urx-modal-win" class="ui-win-modal bg-white rounded-lg shadow-xl w-full max-w-2xl _max-w-md mx-4 overflow-hidden">
@@ -16,7 +23,7 @@
     {# шапка окна #}
     <div class="ui-top flex justify-between items-center px-6 py-4 border-b border-gray-200 bg-gray-200">
       <h3 class="ui-title text-lg font-semibold text-gray-900">{{ title }}</h3>
-      <button class="ui-button-close text-gray-400 hover:text-gray-600 text-2xl line-height-0 cursor-pointer">&times;</button>
+      <button class="ui-modal-close text-gray-400 hover:text-gray-600 text-2xl line-height-0 cursor-pointer">&times;</button>
     </div>
 
     {# тело окна #}
@@ -25,8 +32,7 @@
         {{ body() }}
       </div>
     {% else %}
-      <div class="ui-container hidden py-2 px-2 min-h-25 _transition-all _duration-300 _ease-out">
-      </div>
+      <div class="ui-container hidden py-2 px-2 min-h-25 _transition-all _duration-300 _ease-out"></div>
       <div class="ui-spinner _hidden flex h-15">
         <svg class="m-auto h-5 w-5 animate-spin text-blue-500 mx-auto" fill="none" viewBox="0 0 24 24">
           <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -36,30 +42,25 @@
     {% endif %}
       
     {# подвал с кнопками #}
-    <div class="ui-bottom flex justify-end space-x-3 px-6 py-4 bg-gray-50 border-t border-gray-200">
+    <div class="ui-bottom _flex _justify-end _space-x-3 px-6 py-4 bg-gray-50 border-t border-gray-200">
       {% if buttons %}
         {{ buttons() }}
-      {% endif %}
-      <button type="button" class="ui-button ui-button-close bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded text-sm font-medium cursor-pointer">Отмена</button>
-      <button type="button" class="ui-button ui-button-ok bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 rounded text-sm font-medium shadow-sm cursor-pointer">Сохранить</button>
+      {% else %}
+        <div class="flex justify-end space-x-3">
+          {{ button('.ui-modal-close', {
+            'label': 'Отмена',
+            'cl': 'bg-gray-200 hover:bg-gray-300'
+          }) }}
 
-      {# <button type="button" class="urx-action-addon bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded text-sm font-medium cursor-pointer">{{ buttons.addon.label }}</button>
-      <button type="button" class="ui-button-close bg-gray-200 hover:bg-gray-300 text-gray-700 px-4 py-2 rounded text-sm font-medium cursor-pointer">Отмена</button>
-      <button type="button _submit" class="ui-button-ok bg-cyan-600 hover:bg-cyan-700 text-white px-4 py-2 rounded text-sm font-medium shadow-sm cursor-pointer flex">Сохранить</button>#}
-        {# дискета#}
-        {# <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" 
-          class="me-2 w-5 h-5 text-white _hover:text-blue-600 _transition-colors"
-        >
-          <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/>
-          <polyline points="17 21 17 13 7 13 7 21"/>
-          <polyline points="7 3 7 8 15 8"/>
-        </svg>       #}
-        {# крестика (X) #}
-        {# <svg xmlns="http://w3.org" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="w-5 h-5">
-          <path d="M18 6 6 18"/>
-          <path d="m6 6 12 12"/>
-        </svg> #}
-    </div>
-  </div>
-</div>  
+          {{ actionButton('.ui-modal-ok', {
+            'label': 'Сохранить',
+            'color': 'text-white bg-cyan-600 hover:bg-cyan-700',
+            'icon' : buttonIcon('save' ,{ 'cl': 'text-white' }),
+            'cls'  : [ 'text-white', 'text-white', 'text-white' ]
+          }) }}
+        </div>
+      {% endif %}
+    </div> {# .ui-bottom #}
+  </div> {# .ui-win-modal #}
+</div> {# .ui-modal-overlay #}
 {% endmacro %}

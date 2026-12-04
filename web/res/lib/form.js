@@ -2,6 +2,7 @@ export default class Form {
   constructor($element){
     this.$element = $element;
     this.home = $('meta[name="home"]').attr('content');    
+    this.callBack = function(){};
   }
 
   validator(data){
@@ -22,6 +23,10 @@ export default class Form {
       .addClass('border-gray-300 focus:ring-blue-500 focus:border-blue-500')
       .val('');
     
+    this.$element.find('input:focus').trigger('blur')
+
+    const validator  = this.$element.validate();
+    validator.resetForm();
   }
 
   setValues(data){
@@ -34,4 +39,9 @@ export default class Form {
   getValue(name){
     return this.$element.find('input[name="' + name + '"]').val();
   }
+
+  focus(name){
+    this.$element.find('input[name="' + name + '"]').focus();
+  }
+
 }

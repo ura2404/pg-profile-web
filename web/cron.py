@@ -2,14 +2,13 @@
 import sys
 import re
 import json
-import psycopg2
+import psycopg
 from pathlib import Path
 from crontab import CronTab
-from jinja2 import Environment, FileSystemLoader
 
 def print_error(e):
-  print(json.dumps({' status': -1, 'message': f"Ошибка: {e}"}, ensure_ascii=False, indent=2, default=str))
-  exit()
+  print(f"Ошибка: {e}", file=sys.stderr)
+  sys.exit(1)
 
 def get_config():
   base_dir = Path(__file__).resolve().parent
@@ -30,7 +29,7 @@ def get_data():
   # print(rules) 
 
   try:
-    with psycopg2.connect(get_connstr()) as conn:
+    with psycopg.connect(get_connstr()) as conn:
       with conn.cursor() as cur:
         cur.execute("SELECT profile.urx_get_tasks();",)
         raw_result = cur.fetchone()[0]
@@ -74,11 +73,11 @@ def sync_cron():
     # 2. ДОБАВЛЕНИЕ И ИЗМЕНЕНИЕ
     for rule in parsed_rules:
       server_id, comment, expression, command = rule.get('server_id'), rule.get('comment'), rule.get('expression'), rule.get('command')
-      if not comment or not expression or not id:
+      if not comment or not expression or not server_id or not command:
         continue
 
       comment = str(port) + '#' + str(server_id) + '#' + comment
-    
+
       if comment in existing_jobs:
         job = existing_jobs[comment]
         changed = False
@@ -99,11 +98,11 @@ def sync_cron():
     return logs
   
   except Exception as e:
-    print_error(e)  
+    print_error(e)
 
 if __name__ == "__main__":
   changes = sync_cron()
-    
+
   # Выводим JSON-ответ (валидный для веб-вызовов)
   # print("Content-Type: application/json\n")
   print(json.dumps({

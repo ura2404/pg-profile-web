@@ -1,13 +1,15 @@
 import sys
 import re
 import json
-import psycopg2
+import psycopg
 from pathlib import Path
 from jinja2 import Environment, FileSystemLoader
 
 def print_error(e):
-  print(json.dumps({'status': -1, 'message': f"Ошибка: {e}"}, ensure_ascii=False, indent=2, default=str))
-  exit()
+  # Детали — только в stderr (лог сервера); клиенту — общее сообщение
+  print(f"Ошибка: {e}", file=sys.stderr)
+  print(json.dumps({'status': -1, 'message': 'Ошибка при обработке запроса'}, ensure_ascii=False, indent=2, default=str))
+  sys.exit(0)
 
 # получение аргументов командной строки вида 'ключ=значение' в словарь.
 def get_query_params():
@@ -47,7 +49,7 @@ def get_data():
   server_id = query_params.get("server_id", "null")
 
   try:
-    with psycopg2.connect(get_connstr()) as conn:
+    with psycopg.connect(get_connstr()) as conn:
       with conn.cursor() as cur:
         cur.execute("select * from profile.urx_get_tasks(%s);", (int(server_id),))
         # Получаем результат (строку JSON или сырой словарь)

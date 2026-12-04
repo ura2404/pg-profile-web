@@ -1,6 +1,5 @@
 export default class Storage {
-  constructor(){
-  }
+  constructor(){}
 
   putValue(key, value){
     localStorage.setItem(key, value);
@@ -10,10 +9,11 @@ export default class Storage {
     return localStorage.getItem(key);
   }
 
-  putArrayValue(key, value){
+  putArrayValue(key, value, _sortRule){
     let arr = this.getArrayValue(key);
     if(arr.includes(value)) return;
     arr.push(value);
+    arr.sort(_sortRule || function(a, b){});
     localStorage.setItem(key, JSON.stringify(arr));   
   }
 
@@ -24,5 +24,4 @@ export default class Storage {
   removeValue(key){
     localStorage.removeItem(key);
   }
-
 }
