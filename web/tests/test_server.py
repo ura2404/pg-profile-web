@@ -302,3 +302,75 @@ def test_home_script_uses_env_sh() -> None:
     src = (WEB_DIR / "models" / "home.py").read_text(encoding="utf-8")
     assert "env.sh" in src
     assert "password=postgres" not in src
+# ---------------------------------------------------------------------------
+# Фаза 1 UI-ревизии: защитный разбор /samples, подсветка строк, меню, ESC-реестр
+# ---------------------------------------------------------------------------
+def _load_model(name: str):
+    """Загружает web/models/<name>.py как модуль (без запуска main())."""
+    import importlib.util
+
+    path = WEB_DIR / "models" / f"{name}.py"
+    spec = importlib.util.spec_from_file_location(f"awr_model_{name}", path)
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
+
+
+def test_samples_parse_query_guards() -> None:
+    samples_model = _load_model("samples")
+    assert samples_model.parse_query({}) == (-1, 1, -1)
+    assert samples_model.parse_query({"server_id": "", "page": "abc", "size": ""}) == (-1, 1, -1)
+    assert samples_model.parse_query({"server_id": "7", "page": "3", "size": "10"}) == (7, 3, 10)
+    assert samples_model.parse_query({"page": "0"}) == (-1, 1, -1)
+    assert samples_model.parse_query({"page": "-2"}) == (-1, 1, -1)
+
+
+def test_samples_template_row_highlight() -> None:
+    from jinja2 import Environment, FileSystemLoader
+
+    env = Environment(loader=FileSystemLoader(str(WEB_DIR / "templates")))
+    template = env.get_template("samples.twig")
+    links = {
+        "Home": "http://localhost:8080",
+        "Серверы": "http://localhost:8080/servers",
+        "Снимки": "http://localhost:8080/samples",
+        "Журнал": "http://localhost:8080/journal",
+    }
+    paging = {"page": 1, "pages": 1, "size": 10, "defsize": 10, "total": 2, "from": 1, "to": 2}
+    base = {"number": 1, "server": "srv", "sample_id": 10, "created": "<script>x</script>",
+            "diff": "( 1 день )", "action": None, "total": 5, "server_id": 3, "ismax": 1,
+            "selected": None}
+
+    # Известный baseline → полные классы подсветки
+    output = template.render({"server": {"server_id": 3, "server": "srv"}, "links": links,
+                              "paging": paging, "data": [{**base, "baseline": "1"}]})
+    assert "bg-amber-50" in output and "hover:bg-amber-100" in output
+    assert "bg--" not in output
+
+    # Неизвестный baseline (N>7) → нейтральная строка без мусорных классов
+    output = template.render({"server": {"server_id": 3, "server": "srv"}, "links": links,
+                              "paging": paging, "data": [{**base, "baseline": "99"}]})
+    assert "bg--" not in output and "bg-amber-50" not in output
+
+    # created экранируется (фильтр | safe убран)
+    assert "&lt;script&gt;" in output
+
+
+def test_samples_menu_without_group_items() -> None:
+    template = (WEB_DIR / "templates" / "samples.twig").read_text(encoding="utf-8")
+    assert "urx-group" not in template and "urx-ungroup" not in template
+    source = (WEB_DIR / "res" / "samples.js").read_text(encoding="utf-8")
+    assert "urx-group" not in source and "urx-ungroup" not in source
+
+
+def test_esc_registry_removed_in_modal_and_menu() -> None:
+    for name in ("modal.js", "menu.js"):
+        source = (WEB_DIR / "res" / "lib" / name).read_text(encoding="utf-8")
+        assert "delete window.Urx.Esc.remove" not in source, f"{name}: сломано снятие регистрации ESC"
+        assert "window.Urx.Esc.remove(id)" in source, f"{name}: нет снятия регистрации ESC"
+
+
+def test_servers_js_tasks_modal_error_state() -> None:
+    source = (WEB_DIR / "res" / "servers.js").read_text(encoding="utf-8")
+    assert "console.log(result.message)" not in source, \
+        "Модалка «Расписание» при ошибке всё ещё только пишет в console.log"

@@ -70,6 +70,6 @@ export default class Modal {
 
     // esc
     let id = this.$element.attr('id');
-    delete window.Urx.Esc.remove(id);
+    window.Urx.Esc.remove(id);
   }
 }

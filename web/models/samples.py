@@ -65,22 +65,28 @@ def get_template(name):
   except Exception as e:
     print_error(e)
 
+# Безопасное целое из query-параметра: пустая строка/мусор → значение по умолчанию
+def to_int(value, default):
+  try:
+    return int(value)
+  except (TypeError, ValueError):
+    return default
+
+# Разбор и валидация query-параметров /samples: server_id, page (>=1), size
+def parse_query(query_params):
+  server_id = to_int(query_params.get("server_id"), -1)
+  page = max(to_int(query_params.get("page"), 1), 1)
+  size = to_int(query_params.get("size"), -1)
+  return server_id, page, size
+
 def get_data():
   query_params = get_query_params()
-  server_id = query_params.get("server_id", -1)  
-  page = query_params.get("page", "1")
-  size = query_params.get("size", "-1")
-
-  raw_page = query_params.get("page", "1")
-  try:
-    page = int(raw_page)
-  except ValueError:
-    page = 1  
+  server_id, page, size = parse_query(query_params)
 
   try:
     with psycopg.connect(get_connstr()) as conn:
       with conn.cursor() as cur:
-        cur.execute("SELECT profile.urx_get_samples(pServerId=>%s,pPage=>%s,pSize=>%s);", (int(server_id), int(page), int(size)))
+        cur.execute("SELECT profile.urx_get_samples(pServerId=>%s,pPage=>%s,pSize=>%s);", (server_id, page, size))
         data = cur.fetchone()[0]
       # print(data)
         return data

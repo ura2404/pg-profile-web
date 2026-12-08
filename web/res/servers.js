@@ -238,18 +238,14 @@ $(document).ready(function(){
     const server_id = $(this).data('server_id');
     // console.log('id=',id);
 
-    // вариант #1
-    // let result = ajax.get('/ajax/tasksg.py',{server_id, server_id});
-    // if(result.status == -1) alert(result.message);
-    // else{
-    //   winTasks.setContent(result.data);
-    //   winTasks.show();
-    // }
-
-    // вариант #2
     winTasks.show();
-    let result = await ajax.get('/ajax/tasksg.py',{server_id, server_id});
-    if(result.status == -1) console.log(result.message);
+    let result = await ajax.get('/ajax/tasksg.py',{server_id});
+    if(result.status == -1){
+      // Ошибочное состояние: закрываем окно и сообщаем пользователю,
+      // иначе спиннер расписания крутится вечно
+      winTasks.hide();
+      setTimeout(() => { alert(result.message || 'Не удалось загрузить расписание') }, 0);
+    }
     else winTasks.setContent(result.data);
 
     // ------------

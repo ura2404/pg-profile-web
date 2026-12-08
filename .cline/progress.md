@@ -14,19 +14,24 @@
   `.cline/ui-audit-plan.md`.
 
 ## Текущий статус / проблемы
-- План зафиксирован в файле; режим переключён на Act.
-- Ожидаются 3 решения пользователя (см. `.cline/ui-audit-plan.md`, раздел «Решения»):
-  1) судьба `home.twig`/`home.py`; 2) пункты group/ungroup в меню снимков; 3) цвет бейджа «Отключён».
-- Правки UI не начаты (пока нет одобрения фаз).
+- **Фаза 1 выполнена и закоммичена** (35 тестов passed): защитный разбор `/samples` (`parse_query`/`to_int`),
+  карта классов подсветки строк в `samples.twig` (olive→orange, fallback), `| safe`→`| escape`, удалены
+  мёртвые пункты group/ungroup (шаблон + JS), числовые сравнение ID снимков, error-state модалки
+  «Расписание» в `servers.js`, фикс утечки ESC-реестра в `modal.js`/`menu.js`. P0-шаблон (`tr.server_id`)
+  проверен — уже был исправлен в `026f63a`.
+- Репозиторий сдвинулся: после `c433943` появились коммиты `026f63a`/`07f31d9` («fix») с доработками
+  `server.py`, `cron.py`, `tasksp.py`, `journal.py`, `button.twig`, `button.js`, `lib.js` и `.cline`-документами.
+- Ожидаются решения пользователя (раздел «Решения» в `.cline/ui-audit-plan.md`):
+  1) судьба `home.twig`/`home.py` (Фаза 3); 2) бейдж «Отключён» — цвет (Фаза 2/3).
+  По group/ungroup принято решение по умолчанию — удалены в Фазе 1.
+- **Важно для Фазы 2:** модели используют Jinja `Environment` без `autoescape` — нужно глобальное решение
+  (включить autoescape + починить pre-built HTML-метки вроде `status_label`, либо явный `| escape`).
+  Целевые файлы Фазы 2 перечитать в текущем состоянии (часть могла измениться в `026f63a`).
 
 ## Следующие шаги
-1. Дождаться решения по 3 вопросам.
-2. Выполнять план из `.cline/ui-audit-plan.md` по фазам:
-   - Фаза 1: P0 (битая ссылка «Снимки» через `tr.server_id`, defensive-парсинг в `samples.py`),
-     подсветка строк в `samples.twig`, числовые сравнения в `samples.js`, error-state модалки
-     «Расписание», фикс утечки ESC-реестра (`modal.js`/`menu.js`), тесты.
-   - Фаза 2: empty-state таблиц, HTML-страница ошибки моделей, `charset`/`title`/`bg-gray-10` в
-     `common.twig`, скрытие `ui-button-submit`, a11y (labels, focus-visible, aria), `| safe` убрать.
-   - Фаза 3: чистка мёртвого кода (`res/lib.js`, `src.twig`, `lib/empty.twig`, commented-блоки,
-     опечатки).
-3. После каждой фазы — `pytest` (ожидание: 30+ passed), затем коммит.
+1. Фаза 2 (UI/UX): empty-state таблиц; HTML-страница ошибки моделей (`error.twig`); `common.twig`
+   (`charset`, `bg-gray-10`→`bg-gray-50`, `<title>` блоком); `hidden` у `ui-button-submit`; `tasks.twig`
+   (labels, опечатки, `w-[32px]`); `focus-visible` для кнопок/меню/пагинации; aria у модалки;
+   решить вопрос autoescape.
+2. После каждой подзадачи — `pytest web/tests -q` (ожидание: 35+ passed), затем коммит.
+3. Фаза 3 (чистка) — после решений по `home.twig`/бейджу.

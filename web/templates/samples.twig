@@ -12,14 +12,16 @@
 {% set home = 'samples' %}
 {% set name = 'Снимки' %}
 
+{# Полные имена классов подсветки строк по номеру baseline (bln::text из БД).
+   Без динамической конкатенации; неизвестное/пустое значение → нейтральный фон. #}
 {% set trColors = {
-  '1' : 'amber',
-  '2' : 'lime', 
-  '3' : 'pink' ,
-  '4' : 'olive' ,
-  '5' : 'emerald', 
-  '6' : 'indigo' ,
-  '7' : 'purple' 
+  '1' : { 'bg': 'bg-amber-50',   'hover': 'hover:bg-amber-100'   },
+  '2' : { 'bg': 'bg-lime-50',    'hover': 'hover:bg-lime-100'    },
+  '3' : { 'bg': 'bg-pink-50',    'hover': 'hover:bg-pink-100'    },
+  '4' : { 'bg': 'bg-orange-50',  'hover': 'hover:bg-orange-100'  },
+  '5' : { 'bg': 'bg-emerald-50', 'hover': 'hover:bg-emerald-100' },
+  '6' : { 'bg': 'bg-indigo-50',  'hover': 'hover:bg-indigo-100'  },
+  '7' : { 'bg': 'bg-purple-50',  'hover': 'hover:bg-purple-100'  }
 } %}
 
 {# описание шапки таблицы #}
@@ -38,9 +40,9 @@
 } %}
 
 {% macro row_highlight(tr) %}
-  {% if tr['baseline'] %}
-    bg-{{ trColors[tr['baseline']] }}-50
-    hover:bg-{{ trColors[tr['baseline']] }}-100
+  {% set colors = trColors[tr['baseline'] | string] %}
+  {% if colors %}
+    {{ colors.bg }} {{ colors.hover }}
   {% else %}
     hover:bg-gray-100
   {% endif %}
@@ -78,7 +80,7 @@
     {% endif %}
 
   {% elif column == 'created' %}
-    {{ tr[column] | safe}}
+    {{ tr[column] | escape }}
 
   {% endif %}
 {% endmacro %}
@@ -87,11 +89,8 @@
 {% set menu_action = {
   'urx-select'  : { 'label': 'Выбрать снимок', 'cl': { 'enabled': 'text-green-700 hover:bg-green-50 hover:text-green-900', 'disabled': 'text-gray-400 bg-gray-50' }, 'link' : '' },
   'ui-divider-1': { 'label': null,             'cl': 'border-gray-200' },
-  'urx-group'   : { 'label': 'Сгруппировать',  'cl': { 'enabled': 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'   , 'disabled': 'text-gray-400 bg-gray-50' }, 'link' : '' },
-  'urx-ungroup' : { 'label': 'Удалить группу', 'cl': { 'enabled': 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'   , 'disabled': 'text-gray-400 bg-gray-50' }, 'link' : '' },
-  'ui-divider-2': { 'label': null,             'cl': 'border-gray-200' },
   'urx-clear'   : { 'label': 'Сбросить выбор', 'cl': { 'enabled': 'text-gray-700 hover:bg-gray-50 hover:text-gray-900'   , 'disabled': 'text-gray-400 bg-gray-50' }, 'link' : '' },
-  'ui-divider-3': { 'label': null,             'cl': 'border-gray-200' },
+  'ui-divider-2': { 'label': null,             'cl': 'border-gray-200' },
   'urx-delete'  : { 'label': 'Удалить снимок', 'cl': { 'enabled': 'text-red-600 hover:bg-red-50 hover:text-gray-900'     , 'disabled': 'text-gray-400 bg-gray-50' }, 'link' : '' },  
 } %}
 

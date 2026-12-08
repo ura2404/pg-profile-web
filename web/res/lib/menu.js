@@ -24,7 +24,7 @@ export default class Menu {
     this.$element.addClass('hidden');
     // esc
     let id = this.$element.attr('id');
-    delete window.Urx.Esc.remove(id);
+    window.Urx.Esc.remove(id);
   }
 
   hideItem($element){

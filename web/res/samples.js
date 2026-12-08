@@ -71,12 +71,13 @@ $(document).ready(function(){
       $diff.addClass('hidden').text('');
     }
     else{
+      const selectedIds = samples.map(Number);   // ID снимков сравниваем и храним числами
       $samples.find('tbody tr').each(function(index, element) {
-        const sample_id = $(element).find('td[data-column="sample_id"]').text().trim();
-        if(samples.includes(sample_id)) $(element).addClass('bg-cyan-100');
-        if(sample_id > samples[0] && sample_id < samples[1]) $(element).addClass('!bg-cyan-50');
+        const sample_id = Number($(element).find('td[data-column="sample_id"]').text().trim());
+        if(selectedIds.includes(sample_id)) $(element).addClass('bg-cyan-100');
+        if(selectedIds.length > 1 && sample_id > selectedIds[0] && sample_id < selectedIds[1]) $(element).addClass('!bg-cyan-50');
 
-        if(sample_id >= samples[0] && sample_id <= samples[1]) $(element).find('td[data-column="selected"]').text(1);
+        if(sample_id >= selectedIds[0] && sample_id <= selectedIds[1]) $(element).find('td[data-column="selected"]').text(1);
       });
       
       const created = storage.getArrayValue('created');
@@ -137,7 +138,6 @@ $(document).ready(function(){
     const ismax     = $tr.find('td[data-column="ismax"]').text().trim();
     const total     = $tr.find('td[data-column="total"]').text().trim();
     const created   = $tr.find('td[data-column="created"]').text().trim();
-    const selected  = $tr.find('td[data-column="selected"]').text().trim();
     const baseline  = $tr.find('td[data-column="baseline"]').text().trim();
     
     storage.putValue('server', server); // для кнопки Сформировать отчёт
@@ -146,9 +146,6 @@ $(document).ready(function(){
     const $clear  = $menu.find('.urx-clear').data('server_id', server_id).data('sample_id', sample_id).data('created', created);
     const $delete = $menu.find('.urx-delete').data('server_id', server_id).data('sample_id', sample_id).data('created', created);
     
-    const $group   = $menu.find('.urx-group');
-    const $ungroup = $menu.find('.urx-ungroup');
-
     const samples = storage.getArrayValue('samples');
 
     if(samples.length){
@@ -156,17 +153,11 @@ $(document).ready(function(){
       if(samples.length == 2) menuAction.hideItem($select);
       menuAction.enableItem($clear);
       menuAction.hideItem($delete);
-      if(selected) menuAction.enableItem($group);
-      // menuAction.hideItem($group);
-      menuAction.hideItem($ungroup);
     }
     else{
       menuAction.enableItem($select);
       menuAction.hideItem($clear);
       if(baseline) menuAction.hideItem($delete); else menuAction.enableItem($delete);
-
-      menuAction.hideItem($group);
-      if(baseline) menuAction.enableItem($ungroup); else menuAction.hideItem($ungroup);
     }
 
 
@@ -207,7 +198,7 @@ $(document).ready(function(){
   $('.ui-menu-item.urx-select').on('click', function(e) {
     e.stopPropagation();
     esc.hide(e);
-    storage.putArrayValue('samples', $(this).data('sample_id'), (a, b) => a - b);
+    storage.putArrayValue('samples', Number($(this).data('sample_id')), (a, b) => a - b);
     storage.putArrayValue('created', $(this).data('created'), (a, b) => Date.parse(b) - Date.parse(a));
     _samples();
   });
